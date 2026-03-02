@@ -37,7 +37,7 @@
     }
 
     button:focus-visible, input:focus-visible {
-      outline: 2px solid #f59e0b; /* focus ring color (Amber-500) */
+      outline: 2px solid #f59e0b;
       outline-offset: 2px;
     }
   </style>
@@ -53,13 +53,14 @@
       }[s]));
     };
 
+    // ★各次元に「行動変容・到達難易度（diff）」のパラメーターを追加
     const DIMENSIONS = {
-      B: { name: 'Basic Stance', label: '基礎姿勢・規律', desc: '誠実性、ルール遵守、タフさ、チームワーク' },
-      E: { name: 'Execution', label: '業務遂行・目標達成', desc: '目標達成への執着、クォリティ、状況把握、改善' },
-      S: { name: 'Specialty', label: '専門性・利益創出', desc: 'スペシャリティ、プロフィット、カスタマーサービス' },
-      I: { name: 'Innovation', label: '企画・変革・戦略', desc: '創造的能力、企画提案、変革力、戦略策定' },
-      M: { name: 'Management', label: '計画・育成・組織', desc: '計画立案、進捗・計数管理、人材育成、組織運営' },
-      L: { name: 'Leadership', label: '統率・決断・影響力', desc: 'ビジョン策定、決断力、説得力、人的ネットワーク' }
+      B: { name: 'Basic Stance', label: '基礎姿勢・規律', desc: '誠実性、ルール遵守、タフさ、チームワーク', diff: 1.0 },
+      E: { name: 'Execution', label: '業務遂行・目標達成', desc: '目標達成への執着、クォリティ、状況把握、改善', diff: 1.2 },
+      S: { name: 'Specialty', label: '専門性・利益創出', desc: 'スペシャリティ、プロフィット、カスタマーサービス', diff: 1.5 },
+      M: { name: 'Management', label: '計画・育成・組織', desc: '計画立案、進捗・計数管理、人材育成、組織運営', diff: 1.5 },
+      I: { name: 'Innovation', label: '企画・変革・戦略', desc: '創造的能力、企画提案、変革力、戦略策定', diff: 1.8 },
+      L: { name: 'Leadership', label: '統率・決断・影響力', desc: 'ビジョン策定、決断力、説得力、人的ネットワーク', diff: 2.0 }
     };
 
     const GRADE_REQUIREMENTS = [
@@ -80,126 +81,130 @@
       { id: 'F3', type: 'S', name: 'F3 (フェロー)',req: { B: 90, E: 85, S: 100,I: 90, M: 50, L: 85 } }
     ];
 
+    const GRADE_ARCHETYPES = {
+      'G1': '基礎習得型', 'G2': '自律遂行型', 'G3': '自己完結型', 'G4': '影響拡張型', 'G5': '構造創出型',
+      'G6': '組織牽引型', 'G7': '変革主導型', 'G8': '戦略決断型', 'G9': '事業構想型', 'G10': '全社変革型',
+      'SP': '独自価値創出型', 'EX': '課題解決主導型', 'F1': '専門知体系化型', 'F2': '経営戦略直結型', 'F3': '社会価値波及型'
+    };
+
+    const PARADIGM_SHIFTS = {
+      'G2': { unlearn: "「指示待ち・受け身の姿勢」", acquire: "「自律的な目標遂行と自己完結力」" },
+      'G3': { unlearn: "「プロセスへの依存と手段の目的化」", acquire: "「目標達成への執着と状況把握に基づく軌道修正力」" },
+      'G4': { unlearn: "「個人プレイヤーとしての最適化」", acquire: "「他者への権限委譲とチームを通じた成果創出」" },
+      'G5': { unlearn: "「短期的なタスク管理・属人的な采配」", acquire: "「中期的な組織課題の解決と心理的安全性の構築」" },
+      'G6': { unlearn: "「自部署だけの局所的な視点」", acquire: "「全体最適の視点と、事業プロフィットへの明確なコミット」" },
+      'G7': { unlearn: "「既存ルールの無批判な踏襲」", acquire: "「組織の壁を越えたアライアンスと、変革の主導」" },
+      'G8': { unlearn: "「戦術レベルの漸進的な改善」", acquire: "「不確実な環境下でのリスクテイクと戦略的決断」" },
+      'G9': { unlearn: "「現状維持と安定の追求」", acquire: "「全く新しいビジネスモデルの構想と、未来のビジョン提示」" },
+      'G10': { unlearn: "「社内政治や調整へのリソース投下」", acquire: "「圧倒的な信念に基づくパラダイムシフトと全社牽引」" },
+      'SP': { unlearn: "「業務をただこなすだけの姿勢」", acquire: "「専門知識を通じた独自の付加価値と利益創出」" },
+      'EX': { unlearn: "「狭い範囲での自己完結的な専門性」", acquire: "「専門性を活かした部門横断的な課題解決のリード」" },
+      'F1': { unlearn: "「既存の専門知識の消費と現状維持」", acquire: "「未知の領域の開拓と、業界をリードする卓越した知見の体系化」" },
+      'F2': { unlearn: "「現場プレイヤーとしての技術探求」", acquire: "「専門知見による経営陣への提言と、事業戦略への直接的関与」" },
+      'F3': { unlearn: "「社内限定での影響力や評価の追求」", acquire: "「社外や業界・社会全体に波及する、極めて高度なイノベーションの実現」" }
+    };
+
     const rawSJTs = [
-      ["コンプライアンス", "プロジェクトで深刻なコンプライアンス違反の可能性が発覚しました。", "隠蔽し、自力で静かにリカバリーする", {B:0, M:0}, "即座に上司へ報告し、関係部署にエスカレーションする", {B:5, M:3}, "自分だけで調査し、完全な裏付けを取ってから報告する", {B:3, E:3}],
-      ["ルールの壁", "会社のルールでは禁止されているが、やれば確実に業績が上がる方法を見つけました。", "業績を最優先し、ルールを破って実行する", {E:5, B:0}, "ルール改定の提案を上げ、正式に承認されてから実行する", {B:5, E:3, I:3}, "トラブルを避けるため、特に何もしない", {B:3}],
-      ["利益と信念", "あなたの信念と会社の利益が真っ向から対立する決断を迫られました。", "自分の感情を押し殺し、会社の利益を優先する", {S:4, B:2}, "信念を貫き、会社や上層部を全力で説得する", {L:5, B:5}, "自分では決めず、第三者に判断を委ねる", {B:0, L:0}],
-      ["品質と納期", "納品直前に、仕様は満たしているものの顧客満足度を下げる設計ミスに気づきました。", "納期が絶対なので、そのまま納品する", {E:2, S:0}, "納期を遅らせてでも、完璧な品質になるよう修正する", {S:5, E:3}, "納期通りに出し、追加の無料サポートでカバーする", {E:5, S:4}],
-      ["業務改善", "長年続いている非効率な手作業のルーティン業務があります。", "ミスなく素早くこなす術を極める", {E:4, B:3}, "最新のツールを導入し、プロセス自体を自動化する", {I:5, E:5}, "担当から外してもらうよう上司に交渉する", {E:0}],
-      ["困難な目標", "チームの業績目標が非常に高く、現在のペースでは未達が確実です。", "自分が深夜まで残業してカバーする", {E:4, M:1}, "プロセスを見直し、チーム全体の生産性を上げる戦略を立てる", {M:5, E:5, I:3}, "目標の引き下げを上司に交渉する", {M:3}],
-      ["スキルの陳腐化", "自分の専門領域がAIに代替されつつあります。", "既存スキルの専門性をさらに高く極める", {S:4}, "AIを活用した全く新しい価値創出の形を模索し実践する", {I:5, S:5}, "別の専門領域へイチからピボットする", {I:3}],
-      ["過度な要求", "重要顧客から、自社の利益を大きく圧迫する過度な要求がありました。", "顧客満足のためにすべて受け入れる", {S:3, M:0}, "採算が合わないためきっぱりと断る", {M:4, E:3}, "顧客の真の課題を探り、代替の低コスト案で交渉する", {S:5, E:5, L:3}],
-      ["専門外のタスク", "専門外だが、チームにとって重要なタスクの担当者が不在になりました。", "自分の専門業務に集中し、他人に任せる", {S:3, M:0}, "チームのために自分がゼロからキャッチアップして対応する", {M:5, E:4}, "外部の専門家をアサインするよう手配する", {M:4, L:3}],
-      ["事業の衰退", "既存の主力事業が衰退期に入っていることに気づきました。", "既存事業のコスト削減で延命を図る", {M:4, E:3}, "新規事業の立ち上げを経営陣に強く提言し、自らリードする", {I:5, L:5}, "会社の行く末を見守る", {B:0}],
-      ["反発への対応", "あなたの斬新なアイデアが、現場から「現実的でない」と猛反発を受けました。", "現場の意見を取り入れ、無難な案に修正する", {B:3, E:3}, "データとプロトタイプを作成し、実証して現場を説得する", {I:5, E:5, L:4}, "上層部の権限を使って強制的に導入させる", {L:3, M:1}],
-      ["競合の脅威", "競合他社が革新的なサービスをリリースし、市場のシェアを奪われ始めました。", "競合のサービスを徹底的に分析し、同等の機能を追加する", {E:4, S:3}, "競合がカバーできない自社の独自の強みを再定義し、全く別の顧客層を狙う", {I:5, S:5, L:3}, "値引き戦略でシェアの流出を防ぐ", {M:2}],
-      ["リソース不足", "優秀なメンバーが突然退職し、チームのリソースが圧倒的に不足しました。", "残されたメンバーに気合いでカバーするよう発破をかける", {L:2, M:1}, "業務の優先順位を厳格につけ、やらないことを明確にする", {M:5, E:5}, "すぐに採用活動を開始し、それまでは自分が兼務する", {M:3, E:3}],
-      ["エース社員の扱い", "チーム内に、能力は高いが協調性が全くないエース社員がいます。", "業績を優先し、彼のやり方に周囲を合わせさせる", {S:3, M:2}, "個別に粘り強く対話し、チームへの貢献の重要性を理解させる", {L:5, M:5}, "チームの和を乱すため、配置転換を検討する", {M:4, B:3}],
-      ["士気の低下", "リモートワークが続き、チームのモチベーションと一体感が低下しています。", "業務の進捗管理ツールを導入し、マイクロマネジメントを強化する", {E:4, M:2}, "定期的な1on1や雑談の場を意図的に設計し、心理的安全性を高める", {M:5, B:4}, "各自のプロ意識に任せ、特に対策はしない", {B:2}],
-      ["方針の転換", "大規模なプロジェクトで、方針を180度転換しなければならない事態に直面しました。", "混乱を避けるため、徐々に方針をシフトさせていく", {M:3, E:3}, "全員を集めて自らの言葉で状況と新方針を語り、パラダイムシフトを主導する", {L:5, I:5}, "上層部の決定として淡々と通達する", {B:3}],
-      ["利害の対立", "複数部門の利害が複雑に絡み合い、プロジェクトが完全にストップしています。", "各部門の意見を聞き、全員が少しずつ妥協する案を作る", {M:4, B:3}, "全体最適の観点から自らトップダウンで裁定を下し、反発の責任を被る", {L:5, E:4}, "解決を上位の役員に委ねる", {B:2}],
-      ["不確実な決断", "成功の保証がない未知の領域へ、数億円の投資を行うかどうかの決断を迫られました。", "より確実なデータが揃うまで投資を見送る", {E:3, M:3}, "失敗時の撤退ラインを明確に引いた上で、自らの責任でゴーサインを出す", {L:5, S:5, I:4}, "多数決や合議制で責任を分散させて決める", {M:2}]
+      ["コンプライアンス", "コンプライアンス違反の可能性があった際、直近のあなたの実際の行動に最も近いものは？", "自分で抱え込み、周囲に波風を立てずに処理した", {B:0, M:0}, "リスクを恐れず即座に上司や関連部署へ正式なエスカレーションを行った", {B:5, M:3}, "まずは自分の範囲で証拠を集めることにとどめ、様子を見た", {B:3, E:3}],
+      ["ルールの壁", "会社のルールと業績最大化が対立する場面での、直近のあなたの行動実績は？", "業績を優先し、事後報告またはグレーな範囲で実行した", {E:5, B:0}, "上層部にルールの改定や特例の承認を正式に提案し、クリアにしてから実行した", {B:5, E:3, I:3}, "ルール違反のリスクを回避するため、業績は諦めて何もしなかった", {B:3}],
+      ["利益と信念", "会社の利益と自分の信念が対立する場面で、あなたが実際に取った行動に近いものは？", "自分の感情は伏せ、会社の短期的な利益を優先する決定を下した", {S:4, B:2}, "利益を損ねてでも自らの信念や倫理観を貫き、上層部と議論した", {L:5, B:5}, "自分では判断を避け、上司や第三者に最終決定を委ねた", {B:0, L:0}],
+      ["品質と納期", "納品直前に仕様外の品質課題を発見した際の、実際の行動実績は？", "納期遵守を最優先とし、そのままの品質で納品した", {E:2, S:0}, "納期を再調整してでも、品質向上のための抜本的な修正を断行した", {S:5, E:3}, "納期通りに出しつつ、後日の追加対応やフォローでカバーした", {E:5, S:4}],
+      ["業務改善", "長年続く非効率なルーティン業務に対し、直近1年間であなたが実際に起こしたアクションは？", "作業スピードを上げるための個人的な工夫を凝らした", {E:4, B:3}, "新しいツールやシステムを導入・提案し、業務プロセス自体を自動化した", {I:5, E:5}, "特に何もせず、既存の手順通りに処理し続けた", {E:0}],
+      ["困難な目標", "チーム目標が未達になりそうな困難な状況下での、直近のあなたの実際の行動は？", "個人の残業や気合いで、自分の担当分だけはカバーしようとした", {E:4, M:1}, "進捗やプロセスを分析し、チーム全体の動き方を変える戦略的修正を実行した", {M:5, E:5, I:3}, "達成は不可能と判断し、目標の引き下げやリスケジュールを交渉した", {M:3}],
+      ["スキルの陳腐化", "自分の専門領域にAIなどの代替技術が登場した際、あなたが実際に行っている取り組みは？", "AIにはできない既存の人間的スキルの習熟に時間を割いている", {S:4}, "AIを自らの業務に組み込み、従来以上の新しい付加価値を創出するプロセスを構築した", {I:5, S:5}, "既存の専門性を捨て、全く別の領域のスキル習得へシフトした", {I:3}],
+      ["過度な要求", "重要顧客から自社の利益を圧迫する要求があった際の、あなたの直近の交渉実績は？", "関係維持を最優先し、自社の利益を削って要求を受け入れた", {S:3, M:0}, "自社の規定や採算を理由に、明確に要求を拒否した", {M:4, E:3}, "顧客の真の課題をヒアリングし、両社が納得する別の代替案を提示・妥結した", {S:5, E:5, L:3}],
+      ["専門外のタスク", "チームの重要タスクの担当者が不在になった際、あなたが実際に取った行動は？", "自分の専門外であるため、自分の業務に集中して他人に任せた", {S:3, M:0}, "専門外であっても自らキャッチアップし、実務を巻き取って遂行した", {M:5, E:4}, "代わりとなる外部リソースや他部署の専門家を迅速に手配・アサインした", {M:4, L:3}],
+      ["事業の衰退", "既存事業やプロジェクトが停滞・衰退している局面で、あなたが実際に行ったアクションは？", "コスト削減や既存プロセスの見直しによる延命策を実行した", {M:4, E:3}, "現状を打破する新規事業や全く新しい企画を起案し、実行をリードした", {I:5, L:5}, "自分の与えられた範囲のタスクのみをこなし、状況を見守った", {B:0}],
+      ["反発への対応", "自分の斬新な提案が現場から猛反発を受けた際、直近のあなたの行動実績は？", "反発を受け入れ、角が立たない無難な内容に企画を修正した", {B:3, E:3}, "プロトタイプやデータを用意し、現場を粘り強く説得・実証した", {I:5, E:5, L:4}, "上司や役員の権限を使い、トップダウンで強制的に実行させた", {L:3, M:1}],
+      ["競合の脅威", "競合が革新的なサービスを出してきた際、あなたが自部門に提案・実行した対抗策は？", "競合の機能を徹底的にベンチマークし、同等のものを後追い開発・導入した", {E:4, S:3}, "競合にはない自社独自の強みを再定義し、全く別のターゲットや価値を提供する戦略を実行した", {I:5, S:5, L:3}, "値引きや既存顧客への営業強化など、短期的なシェア維持策を実行した", {M:2}],
+      ["リソース不足", "チームのリソースが突然不足した危機的状況で、あなたが実際に取ったマネジメント行動は？", "メンバーの危機感を煽り、気合いと根性で乗り切るよう発破をかけた", {L:2, M:1}, "業務の棚卸しを行い、「やらないこと」を明確にして優先順位を厳格に再設定した", {M:5, E:5}, "すぐに採用や補充に動きつつ、一時的に自分がすべての実務を兼務した", {M:3, E:3}],
+      ["エース社員の扱い", "能力は高いが協調性のないエース社員に対する、あなたの直近の対応実績は？", "業績を優先し、周囲に彼をサポートするよう我慢させた", {S:3, M:2}, "1on1等で粘り強く対話し、チームへの影響や協調性の重要性を理解させ行動変容を促した", {L:5, M:5}, "チームの和を保つため、担当業務を切り離すか配置転換を提言した", {M:4, B:3}],
+      ["士気の低下", "チームの士気や一体感が低下していると感じた際、あなたが自発的に行った施策は？", "進捗管理ツールや日報を厳格化し、タスクのマイクロマネジメントを強化した", {E:4, M:2}, "1on1や雑談の場を意図的に設計し、心理的安全性の向上とケアに努めた", {M:5, B:4}, "各人のプロ意識に任せ、業務以外のコミュニケーション施策は特に取らなかった", {B:2}],
+      ["方針の転換", "大規模プロジェクトで方針の180度転換が必要になった際、あなたが実際に取った行動は？", "現場の混乱を避けるため、少しずつ時間をかけて方針をシフトさせた", {M:3, E:3}, "自らの言葉で全員に「なぜ転換が必要か」のビジョンを語り、パラダイムシフトを主導した", {L:5, I:5}, "決定事項として淡々とメールや会議で通達し、作業を割り振った", {B:3}],
+      ["利害の対立", "部門間の利害が対立し膠着した際、あなたが実際に取った解決行動は？", "各部門の要求をヒアリングし、全員が少しずつ我慢する折衷案で妥協した", {M:4, B:3}, "全体最適の観点から自らトップダウンで裁定を下し、その後の反発や責任を被った", {L:5, E:4}, "自分の権限では無理と判断し、上位の役員や部門長に解決を丸投げした", {B:2}],
+      ["不確実な決断", "成功の保証がない未知の領域での決断を迫られた際、あなたの直近の行動実績は？", "確実なデータや前例が揃うまで、決断や投資を先送りした", {E:3, M:3}, "失敗時の撤退ラインを自ら定義した上で、自分の責任としてゴーサインを出した", {L:5, S:5, I:4}, "多数決や会議での合議制に持ち込み、個人の責任を分散させて決めた", {M:2}]
     ];
 
     const rawScales = [
-      ["自己評価", "会社の理念やビジョンを日々の業務の判断基準にしている", "B", false],
-      ["自己評価", "誰が見ていなくても、決められたルールやコンプライアンスを厳格に守る", "B", false],
-      ["自己評価", "困難な状況や強いプレッシャーの下でも、感情を取り乱さず冷静に対処できる", "B", false],
-      ["自己評価", "チームの和を乱すような行動は、たとえ業績が良くても許されないと思う", "B", false],
-      ["自己評価", "自分の失敗やミスは素直に認め、すぐに報告・謝罪することができる", "B", false],
-      ["自己評価", "相手の立場や役職に関わらず、常に礼儀正しく誠実な対応を心がけている", "B", false],
-      ["自己評価", "会社のルールや方針よりも、現場の効率や自分のやり方を優先しがちだ", "B", true],
-      ["自己評価", "ストレスが溜まると、つい周囲にイライラした態度をとってしまう", "B", true],
-      ["自己評価", "自分のミスではないのに責任を問われると、強く反発してしまう", "B", true],
-      ["自己評価", "会社の理念やパーパスは抽象的すぎて、実務にはあまり関係ないと思う", "B", true],
-      ["自己評価", "期限や約束を少し破ってしまっても、最終的な結果が良ければ問題ない", "B", true],
-      ["自己評価", "チームの調和よりも、個人の成果を最大化することの方が圧倒的に重要だ", "B", true],
-      ["自己評価", "一度立てた目標は、いかなる障害があっても必ず達成しようと執着する", "E", false],
-      ["自己評価", "成果物の品質には細部まで徹底的にこだわる", "E", false],
-      ["自己評価", "常に現状の業務プロセスに疑問を持ち、より良い方法へ改善を試みている", "E", false],
-      ["自己評価", "計画通りに進まない場合、即座に状況を把握し軌道修正を行うことができる", "E", false],
-      ["自己評価", "自分の役割範囲を超えてでも、プロジェクトを成功させるために行動する", "E", false],
-      ["自己評価", "複数のタスクを抱えていても、優先順位を的確につけて確実に処理できる", "E", false],
-      ["自己評価", "目標が未達に終わりそうでも「自分はベストを尽くした」と割り切ってしまう", "E", true],
-      ["自己評価", "完璧を求めるよりも、ある程度の品質で素早く終わらせる方が好きだ", "E", true],
-      ["自己評価", "慣れたやり方を変えるのは面倒なので、なるべく現状維持で進めたい", "E", true],
-      ["自己評価", "予期せぬトラブルが起きると、次に何をすべきか分からず手が止まりがちだ", "E", true],
-      ["自己評価", "自分の担当業務さえ終われば、他人の仕事が遅れていても手伝うことはない", "E", true],
-      ["自己評価", "スケジュール管理が苦手で、納期直前になって焦ることがよくある", "E", true],
-      ["自己評価", "自分の専門領域における最新の知識や技術を、常に自発的に学習している", "S", false],
-      ["自己評価", "顧客の期待を上回るサービスや価値を提供することに強い喜びを感じる", "S", false],
-      ["自己評価", "常に会社の利益を意識し、コスト削減や売上向上に貢献している", "S", false],
-      ["自己評価", "自分の専門知識を活かして、組織全体の業績や品質向上に貢献できている", "S", false],
-      ["自己評価", "顧客の潜在的な課題を見抜き、専門家として的確なソリューションを提示できる", "S", false],
-      ["自己評価", "社内外から「この分野ならあなたに聞けば間違いない」と頼られる存在だ", "S", false],
-      ["自己評価", "業務時間外に自分の専門スキルを磨くための勉強をするのは気が進まない", "S", true],
-      ["自己評価", "顧客の要望に深く入り込むより、言われたことだけを淡々とこなしたい", "S", true],
-      ["自己評価", "会社の利益やコストについては、経営陣や管理職が考えるべきことだと思う", "S", true],
-      ["自己評価", "自分の専門性を他人に教えたり共有したりするのは、自分の価値が下がる気がする", "S", true],
-      ["自己評価", "専門知識よりも、広く浅い知識や人間関係だけで仕事を進めることが多い", "S", true],
-      ["自己評価", "顧客の満足度よりも、自分の仕事の進めやすさや効率を優先してしまう", "S", true],
-      ["自己評価", "前例や慣習にとらわれず、全く新しいアプローチで課題を解決するのが得意だ", "I", false],
-      ["自己評価", "ゼロから新しい企画やビジネスモデルを構想し、提案することにワクワクする", "I", false],
-      ["自己評価", "組織の現状に満足せず、常に「次の一手」や変革の必要性を考えている", "I", false],
-      ["自己評価", "複雑な情報を抽象化・構造化し、全体的な戦略ストーリーを描くことができる", "I", false],
-      ["自己評価", "リスクを恐れず、失敗する可能性のある新しいことにも積極的に挑戦する", "I", false],
-      ["自己評価", "業界の枠を超えたトレンドを常にウォッチし、自社の戦略に取り入れようとする", "I", false],
-      ["自己評価", "前例のない新しい試みよりも、過去の成功パターンを踏襲する方が安心する", "I", true],
-      ["自己評価", "ゼロから企画を考えるよりも、すでに決まった方針に従って動く方が得意だ", "I", true],
-      ["自己評価", "組織のルールや体制を変えようとする人は、波風を立てるトラブルメーカーだと思う", "I", true],
-      ["自己評価", "長期的な戦略を考えるよりも、目の前の具体的な実務をこなすことに集中したい", "I", true],
-      ["自己評価", "失敗して評価を下げるくらいなら、安全で確実な選択肢を選びたい", "I", true],
-      ["自己評価", "斬新なアイデアを思いついても、実現が難しそうならすぐに諦めてしまう", "I", true],
-      ["自己評価", "チーム全体の目標から逆算し、現実的で精緻な実行計画を立案できる", "M", false],
-      ["自己評価", "メンバーの適性や強みを把握し、それを最大限に活かすタスクアサインをしている", "M", false],
-      ["自己評価", "後輩や部下の成長のために、耳の痛いフィードバックでも逃げずに伝える", "M", false],
-      ["自己評価", "財務・計数データを正しく理解し、組織運営やリソース管理に活かしている", "M", false],
-      ["自己評価", "プロジェクトの進捗を常に可視化し、遅れがあれば即座にリソースを再配分する", "M", false],
-      ["自己評価", "チーム内のコミュニケーションを活性化し、心理的安全性の高い組織を作っている", "M", false],
-      ["自己評価", "計画を立てるよりも、とりあえず走り出しながら考えれば良いと思う", "M", true],
-      ["自己評価", "他人の育成に時間を割くくらいなら、自分がプレイヤーとして動いた方が早い", "M", true],
-      ["自己評価", "相手に嫌われたくないので、部下や後輩に対する厳しい指導は避けてしまう", "M", true],
-      ["自己評価", "数字やデータに基づく細かい計数管理は苦手で、どんぶり勘定になりがちだ", "M", true],
-      ["自己評価", "メンバーが現在何のタスクを抱えているか、正確には把握できていない", "M", true],
-      ["自己評価", "組織の雰囲気作りよりも、個々人が勝手に成果を出せば良いと考えている", "M", true],
-      ["自己評価", "組織の向かうべき明確なビジョンを掲げ、メンバーを強力に牽引することができる", "L", false],
-      ["自己評価", "情報が不完全な状況でも、自らリスクを背負って最終的な決断を下すことができる", "L", false],
-      ["自己評価", "反対意見を持つ相手に対しても、論理と情熱で説得し、合意形成を図るのが得意だ", "L", false],
-      ["自己評価", "いざという時は、周囲の顔色を伺わず、自分の信念を貫き通す強さがある", "L", false],
-      ["自己評価", "社内外に強固な人的ネットワークを持ち、大きなプロジェクトを動かすことができる", "L", false],
-      ["自己評価", "自分の言葉や行動で、周囲の人々のモチベーションや感情に火をつけることができる", "L", false],
-      ["自己評価", "ビジョンを語って人を動かすような、カリスマ的な振る舞いは自分には向いていない", "L", true],
-      ["自己評価", "責任を伴う重い決断は、できる限り上司や周囲の人に委ねたい", "L", true],
-      ["自己評価", "会議で強い反対意見が出ると、自分の主張を取り下げて相手に合わせてしまう", "L", true],
-      ["自己評価", "自分の信念よりも、その場の空気やマジョリティの意見を優先することが多い", "L", true],
-      ["自己評価", "利害関係の異なる多くの人を巻き込んでプロジェクトを進めるのは苦痛だ", "L", true],
-      ["自己評価", "人前に立ってリーダーシップを発揮するより、裏方としてサポートする方が好きだ", "L", true]
+      ["行動実績", "直近半年間で、会社の理念やビジョンを明確な根拠として、自分やチームの重要な意思決定を行った実績がある", "B", false],
+      ["行動実績", "直近半年間で、スケジュールの遅れや利益の損失が発生してでも、コンプライアンスやルールの遵守を優先した事案がある", "B", false],
+      ["行動実績", "直近半年間で、強いプレッシャーや想定外のトラブルに直面した際、感情を取り乱さずに周囲を落ち着かせる行動をとった", "B", false],
+      ["行動実績", "直近半年間で、個人の業績よりもチームの和や連携を優先し、他者のサポートに時間を割いた実績がある", "B", false],
+      ["行動実績", "直近半年間で、自らのミスや失敗を隠さずに即座に開示し、自ら責任を持って事後対応を完遂した経験がある", "B", false],
+      ["行動実績", "直近半年間で、立場の弱い関係者や外部パートナーに対しても、対等かつ誠実な対応を貫き、信頼関係を構築した実績がある", "B", false],
+      ["行動実績", "直近半年間で、現場の効率やスピードを優先するあまり、会社の公式なルールやプロセスを意図的に省略したことがある", "B", true],
+      ["行動実績", "直近半年間で、業務のストレスや忙しさから、周囲のメンバーに対して感情的な態度やイライラを見せてしまったことがある", "B", true],
+      ["行動実績", "直近半年間で、問題が発生した際、自分ではなく他部署や環境のせいにし、責任の所在を回避しようとしたことがある", "B", true],
+      ["行動実績", "直近半年間で、会社の理念やパーパスについて語る機会は全くなく、実務の数字やタスク消化のみに集中していた", "B", true],
+      ["行動実績", "直近半年間で、最終的な結果を出すために、事前に合意した納期や品質基準を無断で変更したことがある", "B", true],
+      ["行動実績", "直近半年間で、チームの目標達成よりも、自分自身の評価や個人のKPI達成を明らかに優先して行動したことがある", "B", true],
+      ["行動実績", "直近1年間で、極めて困難な目標に対し、複数回の計画修正と追加アクションを実行し、最終的に達成した実績がある", "E", false],
+      ["行動実績", "直近半年間で、納品前やリリース前に自ら品質の妥協点を見つけ、工数を追加してでも修正を完遂した経験がある", "E", false],
+      ["行動実績", "直近半年間で、自らの部署や担当業務における非効率なプロセスを発見し、実際に改善策を導入して工数を削減した実績がある", "E", false],
+      ["行動実績", "直近半年間で、プロジェクトが計画から逸脱した際、即座に現状を定量的に把握し、数日以内に軌道修正の打ち手を実行した", "E", false],
+      ["行動実績", "直近半年間で、自分の役割定義（Job Description）を超えた領域のタスクを自ら巻き取り、プロジェクトを成功に導いた実績がある", "E", false],
+      ["行動実績", "直近半年間で、複数の重要タスクが重なった際、独自のタスク管理手法で優先順位をつけ、一つも期限を落とさずに完遂した", "E", false],
+      ["行動実績", "直近半年間で、目標未達が確実になった段階で、「自分はベストを尽くした」と理由づけし、それ以上の粘りを諦めたことがある", "E", true],
+      ["行動実績", "直近半年間で、品質を高めることよりも、とりあえず形にして素早く終わらせることを優先し、後から指摘を受けたことがある", "E", true],
+      ["行動実績", "直近半年間で、「慣れたやり方を変えるのは面倒だ」と感じ、新しいツールの導入や手順の変更提案を意図的に見送ったことがある", "E", true],
+      ["行動実績", "直近半年間で、予期せぬトラブルが発生した際、自ら動けずに上司や他者からの具体的な指示を待ってしまったことがある", "E", true],
+      ["行動実績", "直近半年間で、他メンバーの業務が明らかに逼迫しているのを知りながら、自分のタスク完了を理由にサポートしなかったことがある", "E", true],
+      ["行動実績", "直近半年間で、自身のスケジュール管理の甘さから納期直前に焦り、周囲にフォローを頼んだり期限を延長したことがある", "E", true],
+      ["行動実績", "直近半年間で、業務時間外も含めて専門分野の最新知見を学習し、それを実務に導入して明確な成果を上げた実績がある", "S", false],
+      ["行動実績", "直近半年間で、顧客の期待値を意図的に超える付加価値を提供し、直接感謝や高い評価を受けた実績がある", "S", false],
+      ["行動実績", "直近半年間で、自らの専門知識を活用して、自部署のコスト削減または売上向上に直接結びつく具体的な施策を実行した", "S", false],
+      ["行動実績", "直近半年間で、自分の持つ専門的なノウハウをドキュメント化や勉強会という形で組織に還元し、チームの底上げに貢献した", "S", false],
+      ["行動実績", "直近半年間で、顧客自身も気づいていなかった潜在的な課題をデータや観察から見抜き、ソリューションを提案・実行した実績がある", "S", false],
+      ["行動実績", "直近半年間で、他部署や社外から、あなたの専門性を名指しされて技術的な相談やプロジェクト参画の依頼を受けた実績がある", "S", false],
+      ["行動実績", "直近半年間で、現在のスキルセットで業務が回っているため、新しい専門知識や技術をインプットする時間をほとんど取っていない", "S", true],
+      ["行動実績", "直近半年間で、顧客の要望の背景を深掘りすることなく、表面上言われたタスクだけを淡々とこなした事案がある", "S", true],
+      ["行動実績", "直近半年間で、自身の業務が会社の利益にどう直結しているかを意識せず、単なる作業として取り組んでいた", "S", true],
+      ["行動実績", "直近半年間で、自分の専門性やノウハウを他人に共有することを意図的に避け、自分だけの属人的なスキルにとどめたことがある", "S", true],
+      ["行動実績", "直近半年間で、専門的な根拠に基づかない、感覚や周囲の人間関係だけを頼りに業務上の判断を下したことがある", "S", true],
+      ["行動実績", "直近半年間で、顧客や利用者の利便性よりも、自分自身の作業の進めやすさや効率を優先して仕様を決定したことがある", "S", true],
+      ["行動実績", "直近1年間で、前例や既存の慣習に全く捉われない新しいアプローチを自ら考案し、実務で検証した実績がある", "I", false],
+      ["行動実績", "直近1年間で、ゼロから新しい企画やビジネスモデルの構想書を作成し、上層部に正式に提案した実績がある", "I", false],
+      ["行動実績", "直近半年間で、組織の現状の体制やルールに異議を唱え、より良い状態への変革を推進するプロジェクトを立ち上げた", "I", false],
+      ["行動実績", "直近半年間で、断片的な複数の情報やデータを構造化し、自部門やチームの「次の一手」となる戦略ストーリーを明文化した", "I", false],
+      ["行動実績", "直近半年間で、失敗するリスクが一定以上あることを承知の上で、自ら責任を被る覚悟で新しい施策の実行を決断した実績がある", "I", false],
+      ["行動実績", "直近半年間で、自業界以外のトレンドや最新テクノロジーの事例を意図的に収集し、自社の業務に転用・応用した実績がある", "I", false],
+      ["行動実績", "直近半年間で、前例のない新しい試みの提案を受けた際、リスクを恐れて過去の成功パターンを踏襲するよう誘導したことがある", "I", true],
+      ["行動実績", "直近半年間で、自らゼロベースで企画を考えることはなく、すでに決まった方針や上位者からの指示を具現化することに終始した", "I", true],
+      ["行動実績", "直近半年間で、組織体制やルールを変えようとする動きに対し、「波風が立つ」「面倒だ」と感じて消極的な態度をとったことがある", "I", true],
+      ["行動実績", "直近半年間で、数ヶ月先の長期的な戦略を考える時間を全く取らず、目の前の日々のタスク消化のみに追われていた", "I", true],
+      ["行動実績", "直近半年間で、斬新なアイデアを思いついたものの、「どうせ通らない」「失敗したら評価が下がる」と考えて提案自体を見送った", "I", true],
+      ["行動実績", "直近半年間で、新しいツールや手法の導入機会があったにもかかわらず、学習コストを理由に既存のやり方に固執したことがある", "I", true],
+      ["行動実績", "直近1年間で、チーム全体の目標から逆算した詳細なWBSやマイルストーンを自ら策定し、進捗を管理した実績がある", "M", false],
+      ["行動実績", "直近半年間で、メンバーそれぞれの適性や強み・弱みを客観的に分析し、それに基づいてタスクのアサインや役割変更を行った実績がある", "M", false],
+      ["行動実績", "直近半年間で、後輩や部下の成長のために、本人が嫌がる可能性のある厳しいフィードバックを対面で直接伝えた実績がある", "M", false],
+      ["行動実績", "直近半年間で、自部署の財務データ（予算、売上、コスト等）を定期的に分析し、それに基づくリソース配分や投資判断を行った", "M", false],
+      ["行動実績", "直近半年間で、プロジェクトの進捗の遅れを早期に検知し、他タスクの停止や人員の再配置など、抜本的なリカバリー策を実行した", "M", false],
+      ["行動実績", "直近半年間で、1on1ミーティングやチームビルディングの場を意図的に設計・実施し、チームの心理的安全性を向上させた実績がある", "M", false],
+      ["行動実績", "直近半年間で、緻密な計画を立てずに「走りながら考える」スタイルでプロジェクトを開始し、結果的にスケジュールを遅延させた", "M", true],
+      ["行動実績", "直近半年間で、他者の育成や指導に時間を割くことを「非効率」と考え、自分がプレイヤーとして実務を巻き取ってしまった", "M", true],
+      ["行動実績", "直近半年間で、相手との関係悪化を恐れるあまり、部下や後輩の明らかな問題行動に対して明確な注意や指導を行わなかった", "M", true],
+      ["行動実績", "直近半年間で、予算やコスト、工数などの「数字」に基づく厳密な管理を怠り、どんぶり勘定で業務を進行させてしまった", "M", true],
+      ["行動実績", "直近半年間で、チームメンバーが現在何のタスクをどれくらいの負荷で抱えているかを、正確に把握できていない期間があった", "M", true],
+      ["行動実績", "直近半年間で、組織の雰囲気やメンバーのモチベーション低下に気づきながら、「個人の自己責任だ」として放置したことがある", "M", true],
+      ["行動実績", "直近1年間で、組織やプロジェクトの向かうべき明確なビジョンを自らの言葉で言語化し、メンバーに語って牽引した実績がある", "L", false],
+      ["行動実績", "直近半年間で、必要な情報がすべて揃っていない不確実な状況下において、自らリスクを背負って最終的な意思決定を下した実績がある", "L", false],
+      ["行動実績", "直近半年間で、自分の提案に対して強く反対する相手に対し、論理的なデータと情熱を用いて対話し、最終的に合意形成に至った実績がある", "L", false],
+      ["行動実績", "直近半年間で、周囲からの同調圧力や忖度を求められる場面において、自分の信念に基づき「No」と明確に主張し組織を正した実績がある", "L", false],
+      ["行動実績", "直近1年間で、自部署の枠を超えた社内外のキーパーソンとの強固なネットワークを意図的に構築し、それを活かして課題を解決した", "L", false],
+      ["行動実績", "直近半年間で、自らの行動や言葉によって、沈んでいたチームのモチベーションを明らかに引き上げ、行動変容を起こさせた実績がある", "L", false],
+      ["行動実績", "直近半年間で、ビジョンや目的を語るステップを省略し、メンバーに対して「作業の指示」のみを与えて業務を動かしたことがある", "L", true],
+      ["行動実績", "直近半年間で、責任を伴う重要な決断を自ら下すことを避け、上司の指示を仰ぐか、会議での多数決に持ち込んで責任を分散させた", "L", true],
+      ["行動実績", "直近半年間で、会議で声の大きい人から強い反対意見が出た際、自分の主張の正しさを信じながらも反論を諦め、相手に迎合した", "L", true],
+      ["行動実績", "直近半年間で、自分の倫理観や信念よりも、その場の空気や「事勿れ主義」を優先して、見て見ぬふりをした事案がある", "L", true],
+      ["行動実績", "直近半年間で、利害関係の異なる多くの人を巻き込む必要がある複雑なプロジェクトの主導を、面倒だと感じて意図的に避けた", "L", true],
+      ["行動実績", "直近半年間で、人前に立って方針を示すリーダーシップの発揮を求められたが、裏方やサポート役に回ることを自ら選択した", "L", true]
     ];
 
     const QUESTIONS = [];
-    
-    rawSJTs.forEach(r => {
-      QUESTIONS.push({
-        theme: r[0], text: r[1],
-        options: [
-          { text: r[2], scores: r[3] },
-          { text: r[4], scores: r[5] },
-          { text: r[6], scores: r[7] }
-        ]
-      });
-    });
-
+    rawSJTs.forEach(r => { QUESTIONS.push({ theme: r[0], text: r[1], options: [ { text: r[2], scores: r[3] }, { text: r[4], scores: r[5] }, { text: r[6], scores: r[7] } ] }); });
     rawScales.forEach(r => {
-      const opts = [
-        { text: "非常に当てはまる", val: 5 },
-        { text: "やや当てはまる", val: 4 },
-        { text: "どちらとも言えない", val: 3 },
-        { text: "あまり当てはまらない", val: 2 },
-        { text: "全く当てはまらない", val: 1 }
-      ];
-      QUESTIONS.push({
-        theme: r[0], text: r[1],
-        options: opts.map(o => {
+      const opts = [ { text: "明確な実績がある", val: 5 }, { text: "何度か実績がある", val: 4 }, { text: "どちらとも言えない", val: 3 }, { text: "あまり実績はない", val: 2 }, { text: "全く実績はない", val: 1 } ];
+      QUESTIONS.push({ theme: r[0], text: r[1], options: opts.map(o => {
           let score = r[3] ? (6 - o.val) : o.val;
           let finalScore = score === 5 ? 5 : (score === 4 ? 3 : 0); 
           let sObj = {};
@@ -217,64 +222,29 @@
     class CompetencyAnalyzer {
       constructor(containerId) {
         this.container = document.getElementById(containerId);
-        this.STORAGE_KEY = 'comp_grade_save_v6_amber'; 
+        this.STORAGE_KEY = 'comp_grade_save_v18_masterpiece'; 
         this.state = this.getInitialState();
       }
 
       getInitialState() {
         return {
-          step: 'START',
-          currentQuestionIndex: 0,
-          userName: "",
-          scores: { B: 0, E: 0, S: 0, I: 0, M: 0, L: 0 },
-          answerHistory: [],
-          pctScores: {}, 
-          top3Traits: [], 
-          ranking: [], 
-          gradeMatches: [],
-          bestGrade: null,
-          nextGrade: null,
-          careerType: null
+          step: 'START', currentQuestionIndex: 0, userName: "", scores: { B: 0, E: 0, S: 0, I: 0, M: 0, L: 0 },
+          answerHistory: [], pctScores: {}, ranking: [], gradeMatches: [], bestGrade: null, nextGrade: null, careerType: null
         };
       }
 
-      init() {
-        this.render();
-      }
-
-      hasSavedData() {
-        try { return localStorage.getItem(this.STORAGE_KEY) !== null; } 
-        catch(e) { return false; }
-      }
-
-      saveProgress() {
-        try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.state)); } 
-        catch (e) { }
-      }
-      
-      loadProgress() {
-        try {
-          const saved = localStorage.getItem(this.STORAGE_KEY);
-          if (saved) {
-            this.state = JSON.parse(saved);
-            this.render();
-          }
-        } catch (e) { }
-      }
-
-      clearProgress() {
-        try { localStorage.removeItem(this.STORAGE_KEY); } catch(e) {}
-      }
+      init() { this.render(); }
+      hasSavedData() { try { return localStorage.getItem(this.STORAGE_KEY) !== null; } catch(e) { return false; } }
+      saveProgress() { try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.state)); } catch (e) { } }
+      loadProgress() { try { const saved = localStorage.getItem(this.STORAGE_KEY); if (saved) { this.state = JSON.parse(saved); this.render(); } } catch (e) { } }
+      clearProgress() { try { localStorage.removeItem(this.STORAGE_KEY); } catch(e) {} }
 
       handleStart() {
         this.state = this.getInitialState(); 
         const inputElement = document.getElementById('user-name');
         if (inputElement) {
           const rawVal = inputElement.value.trim();
-          if (rawVal.length > 20) {
-            alert("エラー：お名前は20文字以内で入力してください。");
-            return;
-          }
+          if (rawVal.length > 20) { alert("エラー：お名前は20文字以内で入力してください。"); return; }
           this.state.userName = rawVal ? rawVal : "Guest"; 
         }
         this.state.step = 'QUESTION';
@@ -284,39 +254,20 @@
 
       handleAnswer(optionScores) {
         if (!optionScores) return;
-
         this.state.answerHistory.push(optionScores);
-        for (let key in optionScores) {
-          if (this.state.scores[key] !== undefined) {
-            this.state.scores[key] += optionScores[key];
-          }
-        }
-
+        for (let key in optionScores) { if (this.state.scores[key] !== undefined) { this.state.scores[key] += optionScores[key]; } }
         if (this.state.currentQuestionIndex + 1 < QUESTIONS.length) {
-          this.state.currentQuestionIndex++;
-          this.saveProgress();
-          this.render();
+          this.state.currentQuestionIndex++; this.saveProgress(); this.render();
         } else {
-          this.calculateResult();
-          this.clearProgress(); 
-          this.state.step = 'RESULT';
-          this.render();
+          this.calculateResult(); this.clearProgress(); this.state.step = 'RESULT'; this.render();
         }
       }
 
       goBack() {
         if (this.state.currentQuestionIndex > 0) {
           const lastScores = this.state.answerHistory.pop();
-          if (lastScores) {
-            for (let key in lastScores) {
-              if (this.state.scores[key] !== undefined) {
-                this.state.scores[key] -= lastScores[key];
-              }
-            }
-          }
-          this.state.currentQuestionIndex--;
-          this.saveProgress();
-          this.render();
+          if (lastScores) { for (let key in lastScores) { if (this.state.scores[key] !== undefined) { this.state.scores[key] -= lastScores[key]; } } }
+          this.state.currentQuestionIndex--; this.saveProgress(); this.render();
         }
       }
 
@@ -324,11 +275,7 @@
         let maxScores = { B: 0, E: 0, S: 0, I: 0, M: 0, L: 0 };
         QUESTIONS.forEach(q => {
           let qMax = { B: 0, E: 0, S: 0, I: 0, M: 0, L: 0 };
-          q.options.forEach(opt => {
-            for (let key in opt.scores) {
-              if (opt.scores[key] > qMax[key]) qMax[key] = opt.scores[key];
-            }
-          });
+          q.options.forEach(opt => { for (let key in opt.scores) { if (opt.scores[key] > qMax[key]) qMax[key] = opt.scores[key]; } });
           for (let key in qMax) maxScores[key] += qMax[key];
         });
 
@@ -341,50 +288,78 @@
         let dimList = Object.keys(pctScores).map(k => ({ key: k, score: pctScores[k] }));
         dimList.sort((a, b) => b.score - a.score);
         this.state.ranking = dimList;
-        this.state.top3Traits = dimList.slice(0, 3).map(d => `${DIMENSIONS[d.key].label} (${d.score}%)`);
 
-        let matches = [];
+        let rawMatches = [];
         GRADE_REQUIREMENTS.forEach(grade => {
-          let reqTotal = 0;
-          let userTotal = 0;
+          let isClear = true;
+          let missingDetails = [];
+          let reqTotal = 0, userTotal = 0;
           for (let key in grade.req) {
-            if (grade.req[key] > 0) {
-              reqTotal += grade.req[key];
-              userTotal += Math.min(pctScores[key], grade.req[key]);
+            let req = grade.req[key];
+            if (req > 0) {
+              reqTotal += req;
+              userTotal += Math.min(pctScores[key], req);
+              if (pctScores[key] < req) {
+                isClear = false;
+                // ★差分と難易度（diff）からコストを計算して保持
+                let gap = req - pctScores[key];
+                let cost = gap * DIMENSIONS[key].diff;
+                missingDetails.push({ label: DIMENSIONS[key].label, gap: gap, diff: DIMENSIONS[key].diff, cost: cost });
+              }
             }
           }
           let matchPct = reqTotal > 0 ? Math.round((userTotal / reqTotal) * 100) : 100;
-          matches.push({ ...grade, matchPct });
+          rawMatches.push({ ...grade, matchPct, isClear, missingDetails });
         });
-        this.state.gradeMatches = matches;
 
-        let bestG = null;
-        let bestS = null;
-        const gList = matches.filter(m => m.type === 'G').reverse();
-        const sList = matches.filter(m => m.type === 'S').reverse();
+        let matches = [];
+        let gMatches = rawMatches.filter(m => m.type === 'G');
+        let currentMaxG = 100;
+        gMatches.forEach(m => { m.matchPct = Math.min(m.matchPct, currentMaxG); currentMaxG = m.matchPct; matches.push(m); });
 
-        for(let g of gList) { if(g.matchPct >= 85) { bestG = g; break; } }
-        for(let s of sList) { if(s.matchPct >= 85) { bestS = s; break; } }
+        let sMatches = rawMatches.filter(m => m.type === 'S');
+        let currentMaxS = 100;
+        sMatches.forEach(m => { m.matchPct = Math.min(m.matchPct, currentMaxS); currentMaxS = m.matchPct; matches.push(m); });
 
-        if(!bestG) bestG = gList[gList.length-1];
-        if(!bestS) bestS = sList[sList.length-1];
+        this.state.gradeMatches = rawMatches.map(rm => matches.find(m => m.id === rm.id));
 
-        let careerType = 'マネジメントライン (G系列)';
-        this.state.bestGrade = bestG;
-        
-        if (bestS.matchPct > bestG.matchPct && bestS.id !== 'SP') {
-          careerType = '専門職ライン (SP/EX/F系列)';
-          this.state.bestGrade = bestS;
-        }
-        this.state.careerType = careerType;
+        const gList = this.state.gradeMatches.filter(m => m.type === 'G').reverse();
+        const sList = this.state.gradeMatches.filter(m => m.type === 'S').reverse();
 
-        let originalIndex = matches.findIndex(m => m.id === this.state.bestGrade.id);
-        if (originalIndex >= 0 && originalIndex < matches.length - 1) {
-          let nextG = matches.slice(originalIndex + 1).find(m => m.type === this.state.bestGrade.type);
-          this.state.nextGrade = nextG ? nextG : null;
+        let clearedG = gList.find(g => g.isClear);
+        let clearedS = sList.find(s => s.isClear);
+        let bestG = clearedG || this.state.gradeMatches.find(m => m.id === 'G1');
+
+        // ★2Dベクトル解析による「重心ベクトル」志向性判定
+        // V_M (Management Vector) = sqrt(M^2 + L^2)
+        // V_S (Specialist Vector) = sqrt(S^2 + I^2)
+        let magM = Math.sqrt(Math.pow(pctScores.M, 2) + Math.pow(pctScores.L, 2));
+        let magS = Math.sqrt(Math.pow(pctScores.S, 2) + Math.pow(pctScores.I, 2));
+        // マージン5%を持たせ、専門性が明らかに突き抜けている場合のみSpecialistとする
+        let isSpecialist = magS > (magM * 1.05); 
+        let careerType = isSpecialist ? '専門職ライン (SP/EX/F系列) 重心' : 'マネジメントライン (G系列) 重心';
+
+        let bestGrade = bestG;
+        let nextGrade = null;
+
+        if (isSpecialist) {
+            if (clearedS) {
+                bestGrade = clearedS;
+                let originalIndex = this.state.gradeMatches.findIndex(m => m.id === bestGrade.id);
+                nextGrade = this.state.gradeMatches.slice(originalIndex + 1).find(m => m.type === 'S');
+            } else {
+                bestGrade = bestG;
+                nextGrade = this.state.gradeMatches.find(m => m.id === 'SP');
+            }
         } else {
-          this.state.nextGrade = null;
+            bestGrade = bestG;
+            let originalIndex = this.state.gradeMatches.findIndex(m => m.id === bestGrade.id);
+            nextGrade = this.state.gradeMatches.slice(originalIndex + 1).find(m => m.type === 'G');
         }
+
+        this.state.bestGrade = bestGrade;
+        this.state.nextGrade = nextGrade;
+        this.state.careerType = careerType;
       }
 
       render() {
@@ -398,14 +373,11 @@
           }
 
           if (this.state.step === 'START') {
-            this.container.innerHTML = this.getStartHtml();
-            this.attachStartListeners();
+            this.container.innerHTML = this.getStartHtml(); this.attachStartListeners();
           } else if (this.state.step === 'QUESTION') {
-            this.container.innerHTML = this.getQuestionHtml();
-            this.attachQuestionListeners();
+            this.container.innerHTML = this.getQuestionHtml(); this.attachQuestionListeners();
           } else if (this.state.step === 'RESULT') {
-            this.container.innerHTML = this.getResultHtml();
-            this.attachResultListeners();
+            this.container.innerHTML = this.getResultHtml(); this.attachResultListeners();
           }
         } catch(err) {
           this.container.innerHTML = `<div class="p-8 border-2 border-red-500 bg-red-900 text-white rounded-lg">システムエラーが発生しました: ${escapeHtml(err.message)}</div>`;
@@ -413,44 +385,25 @@
       }
 
       attachStartListeners() {
-        const startBtn = document.getElementById('start-btn');
-        if (startBtn) startBtn.onclick = (e) => { e.preventDefault(); this.handleStart(); };
-
-        const loadBtn = document.getElementById('load-btn');
-        if (loadBtn) loadBtn.onclick = (e) => { e.preventDefault(); this.loadProgress(); };
-
+        const startBtn = document.getElementById('start-btn'); if (startBtn) startBtn.onclick = (e) => { e.preventDefault(); this.handleStart(); };
+        const loadBtn = document.getElementById('load-btn'); if (loadBtn) loadBtn.onclick = (e) => { e.preventDefault(); this.loadProgress(); };
         const inputElement = document.getElementById('user-name');
-        if (inputElement) {
-          inputElement.onkeydown = (e) => {
-            if (e.key === 'Enter') { e.preventDefault(); this.handleStart(); }
-          };
-        }
+        if (inputElement) inputElement.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); this.handleStart(); } };
       }
 
       attachQuestionListeners() {
         const btns = this.container.querySelectorAll('.option-btn');
         const currentQ = QUESTIONS[this.state.currentQuestionIndex];
-        btns.forEach((btn, idx) => {
-          btn.onclick = (e) => {
-            e.preventDefault(); e.stopPropagation();
-            if (currentQ && currentQ.options[idx]) this.handleAnswer(currentQ.options[idx].scores);
-          };
-        });
-
-        const backBtn = document.getElementById('back-btn');
-        if (backBtn) backBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); this.goBack(); };
-
-        const qTitle = document.getElementById(`question-title-${this.state.currentQuestionIndex}`);
-        if (qTitle) { qTitle.tabIndex = -1; qTitle.focus(); }
+        btns.forEach((btn, idx) => { btn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); if (currentQ && currentQ.options[idx]) this.handleAnswer(currentQ.options[idx].scores); }; });
+        const backBtn = document.getElementById('back-btn'); if (backBtn) backBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); this.goBack(); };
+        const qTitle = document.getElementById(`question-title-${this.state.currentQuestionIndex}`); if (qTitle) { qTitle.tabIndex = -1; qTitle.focus(); }
       }
 
       attachResultListeners() {
         const nameDisplays = document.querySelectorAll('.display-user-name');
         nameDisplays.forEach(el => { el.textContent = this.state.userName; });
-
         const restartBtn = document.getElementById('restart-btn');
         if (restartBtn) restartBtn.onclick = (e) => { e.preventDefault(); this.state = this.getInitialState(); this.render(); };
-
         setTimeout(() => { this.renderCharts(); }, 10);
       }
 
@@ -462,7 +415,7 @@
               <h1 class="text-2xl md:text-3xl font-bold text-white mb-4 text-center tracking-wide">
                 Competency Grade Analyzer
               </h1>
-              <p class="text-center text-amber-400 text-sm font-bold tracking-widest mb-8">等級・コンピテンシー判定 [90問 高精度版]</p>
+              <p class="text-center text-amber-400 text-sm font-bold tracking-widest mb-8">自己経営OS・戦略マップ生成モデル</p>
               <div class="border-b border-amber-600 w-full mb-8"></div>
               
               <div class="mb-6">
@@ -474,7 +427,7 @@
                 <h2 class="text-amber-400 font-bold mb-4 text-base flex items-center">
                   <span class="w-2 h-2 bg-amber-400 mr-2"></span> Assessment Methodology
                 </h2>
-                <p class="mb-3 text-slate-300">本アセスメントは、グレード要件に基づくコンピテンシーを6つの次元に集約し、現在の適正グレードを分析します。</p>
+                <p class="mb-3 text-slate-300">本システムは「平均点」での甘い判定を行いません。全90問の「行動実績ファクト」に基づき、該当グレードの<strong>【必須クリア条件（足切り）】</strong>を厳格に判定します。<br>さらに2Dベクトル解析と到達難易度アルゴリズムを用い、成長のための<strong>「最短経路（戦略マップ）」</strong>を算出します。</p>
                 <ul class="space-y-1 mb-5 pl-2 text-xs">
                   <li>・<strong>Basic Stance:</strong> 基礎姿勢・誠実性・規律</li>
                   <li>・<strong>Execution:</strong> 業務遂行力・目標達成・改善</li>
@@ -483,13 +436,6 @@
                   <li>・<strong>Management:</strong> 計画進捗管理・人材育成・組織運営</li>
                   <li>・<strong>Leadership:</strong> ビジョン策定・決断・影響力・信念</li>
                 </ul>
-                <div class="flex flex-wrap gap-2 mb-6">
-                  <span class="border border-slate-600 text-slate-400 px-2 py-1 rounded text-xs">Situational Judgment Test</span>
-                  <span class="border border-slate-600 text-slate-400 px-2 py-1 rounded text-xs">0-100% 正規化エンジン</span>
-                </div>
-                <div class="border border-slate-700 bg-slate-900 p-4 rounded text-xs text-slate-400">
-                  <span class="font-bold text-amber-500">【重要な前提】</span>全90問のテストにより精緻な「ポテンシャル（適正水準）」を判定します。実績を測る公式な人事評価ではありませんが、キャリア開発の強力な対話ツールとしてご活用いただけます。
-                </div>
               </div>
 
               <div class="text-center mt-8 flex flex-col items-center space-y-4">
@@ -543,69 +489,97 @@
         const dateStr = `${today.getFullYear()}/${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(2, '0')}`;
 
         const top1 = DIMENSIONS[ranking[0].key];
-        const top2 = DIMENSIONS[ranking[1].key];
 
-        let missingReqText = "特になし。全要件を高水準で満たしています。";
-        if (nextGrade) {
-          let missing = [];
-          for (let key in nextGrade.req) {
-            if (pctScores[key] < nextGrade.req[key]) {
-              missing.push(`${DIMENSIONS[key].label} (あと${nextGrade.req[key] - pctScores[key]}%不足)`);
-            }
-          }
-          if (missing.length > 0) missingReqText = missing.join(" / ");
+        // ★ギャップ・インジケーター（最短経路の算出と可視化）
+        let missingReqHtml = '<span class="text-slate-500 text-[11px] font-bold">全ての必須要件をクリアしています。</span>';
+        if (nextGrade && nextGrade.missingDetails && nextGrade.missingDetails.length > 0) {
+            // コスト（Gap * Difficulty）の小さい順にソートし、「最も労力対効果が高いもの」を最短経路とする
+            nextGrade.missingDetails.sort((a, b) => a.cost - b.cost);
+
+            missingReqHtml = '<div class="grid grid-cols-2 gap-2 mt-1">';
+            nextGrade.missingDetails.forEach((item, idx) => {
+                // 最もコストが低いものにバッジをつける
+                let badge = idx === 0 ? `<span class="bg-rose-500 text-white text-[8px] print:text-[7px] px-1 py-0.5 rounded ml-1 leading-none shadow-sm font-normal">最短経路</span>` : '';
+                let borderClass = idx === 0 ? 'border-rose-400 bg-rose-50' : 'border-slate-200 bg-white';
+                
+                missingReqHtml += `
+                    <div class="flex justify-between items-center ${borderClass} px-2 py-1 rounded shadow-sm">
+                        <span class="text-[10px] print:text-[8.5px] font-bold text-slate-700 flex items-center whitespace-nowrap overflow-hidden text-ellipsis mr-1">${escapeHtml(item.label.split('・')[0])}${badge}</span>
+                        <span class="text-[11px] print:text-[10px] font-black text-rose-600">+${item.gap}%</span>
+                    </div>
+                `;
+            });
+            missingReqHtml += '</div>';
         }
 
-        const rankingHtml = ranking.map((item, index) => {
-          const isTop3 = index < 3;
-          return `
-            <span class="inline-flex items-center px-2 py-1 rounded border ${isTop3 ? 'bg-white border-amber-200 text-slate-800 font-bold shadow-sm' : 'bg-slate-100 border-slate-200 text-slate-500'} text-[11px] print:text-[10px]">
-              <span class="${isTop3 ? 'text-amber-600' : 'text-slate-400'} mr-1">${index + 1}位</span> ${escapeHtml(DIMENSIONS[item.key].label)}
-            </span>
-          `;
-        }).join('');
+        const targetId = nextGrade ? nextGrade.id : bestGrade.id;
+        const paradigm = PARADIGM_SHIFTS[targetId] || { unlearn: "既存の思考の枠組み", acquire: "新たな価値基準の創出" };
+        
+        const bestArchetype = GRADE_ARCHETYPES[bestGrade.id] || '能力発展型';
+        const nextArchetype = nextGrade ? (GRADE_ARCHETYPES[nextGrade.id] || '上位発展型') : '最高到達点';
 
         return `
           <section class="fade-in max-w-[1000px] mx-auto p-4 md:py-8 w-full print:max-w-none print:w-full print:p-0 print:m-0">
             <div class="bg-white p-8 md:p-10 print:p-6 border border-slate-200 print:border-none rounded shadow-sm print:shadow-none print:h-full flex flex-col">
               
-              <div class="flex flex-col md:flex-row print:flex-row border-b border-slate-200 pb-6 mb-6 print:pb-4 print:mb-4 gap-6">
+              <div class="flex flex-col md:flex-row print:flex-row border-b border-slate-200 pb-6 mb-4 print:pb-3 print:mb-3 gap-8 print:gap-6">
                 
-                <div class="flex flex-col md:w-1/2 print:w-1/2 justify-center relative">
-                  <div class="absolute top-0 left-0 text-left w-full">
-                    <p class="text-amber-600 text-[10px] font-mono tracking-widest">${dateStr}</p>
-                    <p class="text-slate-900 text-sm font-bold mt-1 display-user-name"></p>
+                <div class="flex flex-col md:w-5/12 print:w-5/12 justify-center relative">
+                  <div class="absolute top-0 left-0 text-left w-full flex justify-between items-start">
+                    <div>
+                      <p class="text-amber-600 text-[10px] font-mono tracking-widest">${dateStr}</p>
+                      <p class="text-slate-900 text-sm font-bold mt-1 display-user-name"></p>
+                    </div>
+                    <div class="text-right">
+                      <p class="text-[8px] text-slate-400 font-mono">VECTOR ANALYSIS</p>
+                      <p class="text-[10px] font-bold text-slate-600">${escapeHtml(careerType)}</p>
+                    </div>
                   </div>
                   
                   <div class="mt-12 print:mt-10">
-                    <p class="text-[10px] text-slate-500 font-bold tracking-[0.2em] mb-1">RECOMMENDED GRADE</p>
-                    <h2 class="text-3xl print:text-2xl font-black text-slate-900 tracking-tight">${escapeHtml(bestGrade.name)}</h2>
-                    <p class="text-sm print:text-xs text-amber-700 font-bold mt-2">志向性：${escapeHtml(careerType)}</p>
+                    <p class="text-[10px] text-slate-500 font-bold tracking-[0.2em] mb-1">BEHAVIORAL ARCHETYPE</p>
+                    <h2 class="text-3xl print:text-2xl font-black text-slate-900 tracking-tight">${escapeHtml(bestGrade.id)} <span class="text-xl print:text-lg text-amber-600 ml-1">「${escapeHtml(bestArchetype)}」</span></h2>
+                    <p class="text-sm print:text-xs text-slate-500 font-bold mt-1">${escapeHtml(bestGrade.name.replace(bestGrade.id + ' ', ''))} / 実績ファクト到達判定</p>
                   </div>
 
-                  <div class="mt-6 bg-slate-50 border border-slate-200 p-4 rounded text-sm print:text-xs text-slate-700 space-y-3">
+                  <div class="mt-4 bg-slate-50 border border-slate-200 p-4 print:p-3 rounded text-[13px] print:text-[10.5px] text-slate-700 space-y-3.5 print:space-y-3 page-break-inside-avoid leading-relaxed">
+                    
                     <div>
-                      <div class="font-bold text-amber-700 mb-1">■ コンピテンシーランキング（全6領域）</div>
-                      <div class="flex flex-wrap gap-2 mt-2">${rankingHtml}</div>
+                        <div class="font-bold text-amber-700 mb-1">■ 1. 判定ロジックと重心ベクトル</div>
+                        <p>本システムは「平均点」ではなく、<strong>「該当グレードが要求する全領域の必須条件（最低基準）をすべて突破しているか」</strong>という厳格な階層ロジックで判定しています。また、6次元の重心ベクトル解析（|V_S| vs |V_M|）の結果、あなたのポテンシャルは<strong>${escapeHtml(careerType.split(' ')[0])}</strong>の空間に強く傾いています。</p>
                     </div>
+
+                    <div class="border-t border-slate-200 pt-3 print:pt-2">
+                        <div class="font-bold text-slate-800 mb-1">■ 2. あなたの最大の武器（コア特性）</div>
+                        <p>あなたの最大の武器は<strong>「${escapeHtml(top1.label)}」</strong>です。これが現在の成果の源泉であり、他者に対する影響力の基盤となっています。人は弱点の克服ではなく、強みの最大化によってのみ卓越した成果を出せます。この武器をさらに研ぎ澄ましてください。</p>
+                    </div>
+
                     ${nextGrade ? `
-                    <div class="border-t border-slate-200 pt-3 mt-3">
-                      <div class="font-bold text-slate-700 mb-1">■ 次期目標：${escapeHtml(nextGrade.name)} への課題</div>
-                      <p class="text-rose-600">${escapeHtml(missingReqText)}</p>
+                    <div class="border-t border-slate-200 pt-3 print:pt-2">
+                        <div class="font-bold text-slate-800 mb-1">■ 3. ${escapeHtml(nextGrade.id)}（${escapeHtml(nextArchetype)}）への戦略マップ</div>
+                        <p class="mb-1">次期要件を満たすため、各項目の「到達難易度」と「スコア差分」から割り出した<strong>【最短距離での克服アクション】</strong>は以下の通りです。</p>
+                        ${missingReqHtml}
+                        <p class="mt-2 mb-1">これらのギャップを埋めるためには、単なる作業時間の投下ではなく、以下の明確な<strong>「思考転換（パラダイムシフト）」</strong>が必須となります。</p>
+                        <div class="flex flex-col gap-1 text-[12px] print:text-[9.5px] font-medium bg-white p-2 border border-slate-100 rounded mt-1 shadow-sm">
+                            <p><span class="inline-block bg-slate-200 text-slate-600 px-2 py-0.5 rounded text-[9px] mr-1 font-bold">手放す</span> ${escapeHtml(paradigm.unlearn)}</p>
+                            <p><span class="inline-block bg-amber-100 text-amber-700 px-2 py-0.5 rounded text-[9px] mr-1 font-bold">獲得する</span> ${escapeHtml(paradigm.acquire)}</p>
+                        </div>
                     </div>` : ''}
+
                   </div>
                 </div>
 
-                <div class="flex flex-col md:w-1/2 print:w-1/2 gap-4">
-                  <div class="w-full flex flex-col justify-center items-center">
-                    <h3 class="text-center font-bold text-slate-800 text-xs tracking-wide mb-1">コンピテンシー 6次元バランス</h3>
-                    <div class="relative h-48 print:h-[180px] w-full">
+                <div class="flex flex-col md:w-7/12 print:w-7/12 justify-center gap-5 print:gap-4">
+                  <div class="w-full bg-slate-50 border border-slate-200 rounded-lg p-4 print:p-3 flex flex-col justify-center items-center shadow-sm">
+                    <h3 class="text-center font-bold text-slate-800 text-sm print:text-[11px] tracking-wide mb-2 print:mb-1 w-full">コンピテンシー 6次元バランス</h3>
+                    <div class="relative h-[210px] print:h-[190px] w-full">
                       <canvas id="radarChart"></canvas>
                     </div>
                   </div>
-                  <div class="w-full flex flex-col justify-center items-center">
-                    <h3 class="text-center font-bold text-slate-800 text-xs tracking-wide mb-1">各グレードへの要件到達率 (%)</h3>
-                    <div class="relative h-32 print:h-[140px] w-full">
+                  
+                  <div class="w-full bg-slate-50 border border-slate-200 rounded-lg p-4 print:p-3 flex flex-col justify-center items-center shadow-sm">
+                    <h3 class="text-center font-bold text-slate-800 text-sm print:text-[11px] tracking-wide mb-2 print:mb-1 w-full">各グレードへの必須要件到達率 (%)</h3>
+                    <div class="relative h-[170px] print:h-[140px] w-full">
                       <canvas id="barChart"></canvas>
                     </div>
                   </div>
@@ -613,22 +587,7 @@
 
               </div>
 
-              <div class="bg-slate-50 border border-slate-200 rounded p-4 mb-8 print:mb-6 text-center text-sm print:text-xs text-slate-700 page-break-inside-avoid">
-                <span class="font-bold mr-2 text-amber-700">あなたのコア特性 Top 3 :</span> 
-                <span class="font-mono bg-white px-2 py-1 rounded border border-slate-200 shadow-sm mx-1">${escapeHtml(this.state.top3Traits[0])}</span>
-                <span class="font-mono bg-white px-2 py-1 rounded border border-slate-200 shadow-sm mx-1">${escapeHtml(this.state.top3Traits[1])}</span>
-                <span class="font-mono bg-white px-2 py-1 rounded border border-slate-200 shadow-sm mx-1">${escapeHtml(this.state.top3Traits[2])}</span>
-              </div>
-
-              <div class="flex-1 text-xs print:text-[10px] text-slate-600 leading-relaxed bg-slate-50 p-4 rounded border border-slate-200 page-break-inside-avoid">
-                <strong class="text-sm">【アセスメント総評】</strong><br>
-                本判定は全90問の高度な状況判断・行動尺度テストにより、あなたの現在の思考・行動特性をコンピテンシーとして抽出し、グレード定義の要件と照らし合わせた「ポテンシャルとしての適正水準」です。<br><br>
-                ${bestGrade.type === 'G' 
-                  ? `あなたはマネジメントや組織牽引に関する要件を多く満たしています。特に「${escapeHtml(top1.label)}」や「${escapeHtml(top2.label)}」の資質が高く評価されました。今後は事業のプロフィット向上や、ビジョンに基づく組織運営などの実績を積むことで、次なる ${escapeHtml(nextGrade ? nextGrade.name : '上位')} グレードで価値を発揮できる可能性が高いです。` 
-                  : `あなたはスペシャリティや問題分析など、高度な専門性を活かした付加価値の創出要件を多く満たしています。特に「${escapeHtml(top1.label)}」や「${escapeHtml(top2.label)}」の資質が際立っています。マネジメントラインよりも、自身の知見を武器に本部〜全社レベルへ影響を与える専門職としてのキャリアパスが適していると考えられます。`}
-              </div>
-
-              <div class="mt-8 text-center flex justify-center gap-4 print:hidden">
+              <div class="mt-2 text-center flex justify-center gap-4 print:hidden">
                 <button type="button" onclick="window.print()" class="bg-amber-600 hover:bg-amber-500 text-white font-bold py-2 px-6 rounded shadow-md text-sm focus:outline-none">PDF保存・印刷</button>
                 <button type="button" id="restart-btn" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2 px-6 rounded shadow-md text-sm focus:outline-none">再診断を行う</button>
               </div>
@@ -645,9 +604,7 @@
         const ex2 = Chart.getChart("barChart");   if(ex2) ex2.destroy();
 
         const { pctScores, gradeMatches } = this.state;
-        
-        // アクセントカラーをAmberに変更
-        const radarColor = { bg: "rgba(245, 158, 11, 0.2)", border: "rgba(245, 158, 11, 1)", point: "rgba(245, 158, 11, 1)" };
+        const radarColor = { bg: "rgba(245, 158, 11, 0.15)", border: "rgba(245, 158, 11, 1)", point: "rgba(245, 158, 11, 1)" };
 
         const ctxRadar = document.getElementById('radarChart');
         if (ctxRadar) {
@@ -658,12 +615,20 @@
               datasets: [{
                 data: [pctScores.B, pctScores.E, pctScores.S, pctScores.I, pctScores.M, pctScores.L],
                 backgroundColor: radarColor.bg, borderColor: radarColor.border, borderWidth: 2,
-                pointBackgroundColor: radarColor.point, pointBorderColor: '#fff', pointRadius: 3, fill: true
+                pointBackgroundColor: radarColor.point, pointBorderColor: '#fff', pointRadius: 4, fill: true
               }]
             },
             options: {
               animation: false, responsive: true, maintainAspectRatio: false, 
-              scales: { r: { min: 0, max: 100, ticks: { display: false, stepSize: 20 }, pointLabels: { font: { size: 9, weight: 'bold' }, color: '#475569' } } },
+              layout: { padding: { top: 10, bottom: 20, left: 15, right: 15 } },
+              scales: { 
+                r: { 
+                  min: 0, max: 100, ticks: { display: false, stepSize: 20 }, 
+                  grid: { color: 'rgba(0, 0, 0, 0.1)' },
+                  angleLines: { color: 'rgba(0, 0, 0, 0.1)' },
+                  pointLabels: { font: { size: 10, weight: 'bold' }, color: '#334155' } 
+                } 
+              },
               plugins: { legend: { display: false } }
             }
           });
@@ -673,20 +638,32 @@
         if (ctxBar) {
           const labels = gradeMatches.map(m => m.id);
           const data = gradeMatches.map(m => m.matchPct);
-          // G系をAmber, S系をVioletに変更
-          const bgColors = gradeMatches.map(m => m.type === 'G' ? 'rgba(245, 158, 11, 0.8)' : 'rgba(139, 92, 246, 0.8)');
+          const bgColors = gradeMatches.map(m => m.type === 'G' ? 'rgba(245, 158, 11, 0.85)' : 'rgba(139, 92, 246, 0.85)');
 
           new Chart(ctxBar.getContext('2d'), {
             type: 'bar',
             data: {
               labels: labels,
-              datasets: [{ data: data, backgroundColor: bgColors, borderRadius: 2 }]
+              datasets: [{ 
+                data: data, 
+                backgroundColor: bgColors, 
+                borderRadius: 3,
+                barPercentage: 0.7,
+                categoryPercentage: 0.85
+              }]
             },
             options: {
               animation: false, responsive: true, maintainAspectRatio: false,
+              layout: { padding: { top: 10, bottom: 15, left: 10, right: 10 } },
               scales: {
-                y: { min: 0, max: 100, ticks: { stepSize: 50, font: {size: 9} } },
-                x: { ticks: { font: { size: 9, weight: 'bold' }, color: '#475569' } }
+                y: { 
+                  min: 0, max: 100, ticks: { stepSize: 50, font: {size: 10} },
+                  grid: { color: 'rgba(0, 0, 0, 0.05)' } 
+                },
+                x: { 
+                  ticks: { font: { size: 10, weight: 'bold' }, color: '#334155' },
+                  grid: { display: false }
+                }
               },
               plugins: { 
                 legend: { display: false },
